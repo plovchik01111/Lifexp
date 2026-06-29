@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life XP — Игра для развития</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface-0: #f5f4f0;
+    --surface-1: #eeecea;
+    --surface-2: #ffffff;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b67;
+    --text-muted: #a0a09b;
+    --border: rgba(0,0,0,0.1);
+    --border-strong: rgba(0,0,0,0.18);
+    --radius: 8px;
+    --text-success: #0F6E56;
+    --bg-success: #E1F5EE;
+    --border-success: #5DCAA5;
+    --text-danger: #993C1D;
+    --bg-danger: #FAECE7;
+    --border-danger: #F0997B;
+    --text-accent: #185FA5;
+    --bg-accent: #E6F1FB;
+    --border-accent: #85B7EB;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a18;
+      --surface-0: #1a1a18;
+      --surface-1: #252523;
+      --surface-2: #2e2e2b;
+      --text-primary: #f0efe9;
+      --text-secondary: #a0a09b;
+      --text-muted: #6b6b67;
+      --border: rgba(255,255,255,0.1);
+      --border-strong: rgba(255,255,255,0.18);
+      --text-success: #5DCAA5;
+      --bg-success: #04342C;
+      --border-success: #0F6E56;
+      --text-danger: #F0997B;
+      --bg-danger: #4A1B0C;
+      --border-danger: #993C1D;
+      --text-accent: #85B7EB;
+      --bg-accent: #042C53;
+      --border-accent: #185FA5;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .container { max-width: 640px; margin: 0 auto; }
+
+  .header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .title { font-size: 22px; font-weight: 500; }
+  .level-badge {
+    background: var(--bg-accent); color: var(--text-accent);
+    font-size: 12px; font-weight: 500;
+    padding: 4px 14px; border-radius: 20px;
+    border: 0.5px solid var(--border-accent);
+  }
+
+  .xp-bar-wrap { margin-bottom: 1.5rem; }
+  .xp-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+  .xp-track { height: 10px; background: var(--surface-1); border-radius: 20px; border: 0.5px solid var(--border); overflow: hidden; }
+  .xp-fill { height: 100%; border-radius: 20px; background: linear-gradient(90deg, #185FA5, #378ADD); transition: width 0.6s cubic-bezier(.34,1.56,.64,1); }
+
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card {
+    background: var(--surface-1); border-radius: var(--radius);
+    border: 0.5px solid var(--border); padding: 12px; text-align: center;
+  }
+  .stat-val { font-size: 22px; font-weight: 500; }
+  .stat-val.pos { color: var(--text-success); }
+  .stat-val.neg { color: var(--text-danger); }
+  .stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+  .section-title {
+    font-size: 12px; font-weight: 500; color: var(--text-secondary);
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px;
+  }
+
+  .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.5rem; }
+
+  .action-btn {
+    background: var(--surface-2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px;
+    cursor: pointer; display: flex; align-items: center; gap: 10px;
+    transition: background 0.15s, transform 0.1s; text-align: left;
+    width: 100%;
+  }
+  .action-btn:hover { background: var(--surface-1); }
+  .action-btn:active { transform: scale(0.98); }
+  .action-btn.good { border-left: 3px solid #1D9E75; }
+  .action-btn.bad  { border-left: 3px solid #E24B4A; }
+
+  .action-icon { font-size: 18px; flex-shrink: 0; color: var(--text-secondary); }
+  .action-info { flex: 1; min-width: 0; }
+  .action-name { font-size: 13px; font-weight: 500; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .action-pts { font-size: 12px; margin-top: 1px; }
+  .action-pts.pos { color: var(--text-success); }
+  .action-pts.neg { color: var(--text-danger); }
+
+  .custom-row { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .custom-row input {
+    flex: 1; min-width: 140px; height: 36px;
+    border: 0.5px solid var(--border-strong); border-radius: var(--radius);
+    padding: 0 12px; font-size: 13px;
+    background: var(--surface-2); color: var(--text-primary);
+  }
+  .custom-row input:focus { outline: none; border-color: var(--border-accent); }
+  .custom-row select {
+    height: 36px; border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius); padding: 0 8px; font-size: 13px;
+    background: var(--surface-2); color: var(--text-primary); cursor: pointer;
+  }
+  .custom-row button {
+    height: 36px; padding: 0 16px; border-radius: var(--radius);
+    border: 0.5px solid var(--border-strong);
+    background: var(--surface-2); color: var(--text-primary);
+    font-size: 13px; cursor: pointer;
+  }
+  .custom-row button:hover { background: var(--surface-1); }
+
+  .feed-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 0; border-bottom: 0.5px solid var(--border);
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; } }
+  .feed-time { font-size: 11px; color: var(--text-muted); min-width: 44px; }
+  .feed-icon { font-size: 16px; color: var(--text-secondary); }
+  .feed-text { flex: 1; font-size: 13px; color: var(--text-primary); }
+  .feed-pts { font-size: 13px; font-weight: 500; }
+  .feed-pts.pos { color: var(--text-success); }
+  .feed-pts.neg { color: var(--text-danger); }
+
+  .empty-feed { padding: 12px 0; font-size: 13px; color: var(--text-muted); }
+
+  .toast {
+    position: fixed; top: 20px; right: 20px;
+    padding: 10px 16px; border-radius: var(--radius);
+    font-size: 14px; font-weight: 500;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+  .toast.pos { background: var(--bg-success); color: var(--text-success); border: 0.5px solid var(--border-success); }
+  .toast.neg { background: var(--bg-danger); color: var(--text-danger); border: 0.5px solid var(--border-danger); }
+
+  .modal-overlay {
+    display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.45); align-items: center; justify-content: center; z-index: 1000;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-card {
+    background: var(--surface-2); border-radius: 16px;
+    border: 0.5px solid var(--border); padding: 2rem;
+    text-align: center; max-width: 300px; width: 90%;
+  }
+  .modal-emoji { font-size: 52px; margin-bottom: 14px; }
+  .modal-title { font-size: 18px; font-weight: 500; margin-bottom: 6px; }
+  .modal-sub { font-size: 14px; color: var(--text-secondary); margin-bottom: 1.5rem; line-height: 1.5; }
+  .modal-btn {
+    width: 100%; padding: 10px; border-radius: var(--radius);
+    border: 0.5px solid var(--border-strong);
+    background: var(--surface-1); font-size: 14px;
+    cursor: pointer; color: var(--text-primary);
+  }
+  .modal-btn:hover { background: var(--surface-0); }
+
+  @media (max-width: 480px) {
+    .actions-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .stat-val { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header-row">
+    <div class="title">Life XP <span id="char-class" style="font-size:14px;color:var(--text-secondary);font-weight:400">— Новичок</span></div>
+    <div class="level-badge" id="level-badge">Уровень 1</div>
+  </div>
+
+  <div class="xp-bar-wrap">
+    <div class="xp-label">
+      <span id="xp-text">0 / 100 XP</span>
+      <span id="streak-text">🔥 Серия: 0 дней</span>
+    </div>
+    <div class="xp-track"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-val" id="total-xp">0</div>
+      <div class="stat-label">Всего XP</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val pos" id="today-pos">+0</div>
+      <div class="stat-label">Заработано сегодня</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val neg" id="today-neg">-0</div>
+      <div class="stat-label">Потрачено сегодня</div>
+    </div>
+  </div>
+
+  <div class="section-title">⚡ Полезные действия</div>
+  <div class="actions-grid" id="good-actions"></div>
+
+  <div class="section-title">💀 Вредные действия</div>
+  <div class="actions-grid" id="bad-actions"></div>
+
+  <div class="section-title">➕ Добавить своё действие</div>
+  <div class="custom-row">
+    <input type="text" id="custom-name" placeholder="Название действия..." />
+    <select id="custom-pts">
+      <option value="5">+5</option>
+      <option value="10">+10</option>
+      <option value="20">+20</option>
+      <option value="-5">-5</option>
+      <option value="-10">-10</option>
+      <option value="-20">-20</option>
+    </select>
+    <button onclick="addCustom()">Добавить</button>
+  </div>
+
+  <div class="section-title">📜 История</div>
+  <div id="feed"></div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="level-modal">
+  <div class="modal-card">
+    <div class="modal-emoji" id="modal-emoji">🏆</div>
+    <div class="modal-title" id="modal-title">Новый уровень!</div>
+    <div class="modal-sub" id="modal-sub">Ты растёшь!</div>
+    <button class="modal-btn" onclick="closeModal()">Продолжаем 💪</button>
+  </div>
+</div>
+
+<script>
+const LEVELS = [
+  {name:"Новичок",     xp:100},
+  {name:"Ученик",      xp:250},
+  {name:"Практик",     xp:500},
+  {name:"Мастер",      xp:900},
+  {name:"Эксперт",     xp:1500},
+  {name:"Профи",       xp:2500},
+  {name:"Гуру",        xp:4000},
+  {name:"Легенда",     xp:6000},
+];
+const LEVEL_EMOJIS = ["🌱","📚","🏃","⚡","🔥","🌟","💎","👑"];
+
+const GOOD_ACTIONS = [
+  {name:"Тренировка",        icon:"ti-run",                pts:20},
+  {name:"Чтение 30 мин",     icon:"ti-book",               pts:15},
+  {name:"Медитация",         icon:"ti-brain",              pts:10},
+  {name:"Здоровая еда",      icon:"ti-salad",              pts:10},
+  {name:"Ранний подъём",     icon:"ti-sunrise",            pts:15},
+  {name:"Учёба / курс",      icon:"ti-school",             pts:20},
+  {name:"Без соцсетей",      icon:"ti-device-mobile-off",  pts:25},
+  {name:"Сделал дело",       icon:"ti-check",              pts:10},
+];
+const BAD_ACTIONS = [
+  {name:"Соцсети > 1 ч",        icon:"ti-brand-instagram",  pts:-15},
+  {name:"Проспал",              icon:"ti-zzz",              pts:-10},
+  {name:"Пропустил тренировку", icon:"ti-run",              pts:-15},
+  {name:"Фастфуд",              icon:"ti-pizza",            pts:-10},
+  {name:"Прокрастинировал",     icon:"ti-clock-pause",      pts:-20},
+  {name:"Не выполнил план",     icon:"ti-x",                pts:-10},
+];
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('lifexp_v1');
+    if (s) return JSON.parse(s);
+  } catch(e) {}
+  return { xp: 0, todayPos: 0, todayNeg: 0, streak: 0, lastDate: null, feed: [], customActions: [] };
+}
+function saveState() {
+  try { localStorage.setItem('lifexp_v1', JSON.stringify(state)); } catch(e) {}
+}
+
+function getLevel(xp) {
+  let lvl = 0, total = 0;
+  for (let i = 0; i < LEVELS.length; i++) {
+    total += LEVELS[i].xp;
+    if (xp >= total) lvl = i + 1;
+  }
+  return Math.min(lvl, LEVELS.length - 1);
+}
+function xpThreshold(lvl) {
+  let t = 0;
+  for (let i = 0; i <= lvl; i++) t += LEVELS[i].xp;
+  return t;
+}
+function xpBase(lvl) {
+  let t = 0;
+  for (let i = 0; i < lvl; i++) t += LEVELS[i].xp;
+  return t;
+}
+
+function render() {
+  const lvl = getLevel(state.xp);
+  const lvlDisplay = lvl + 1;
+  const base = xpBase(lvl);
+  const next = xpThreshold(lvl);
+  const pct = next > base ? Math.min(100, Math.round((state.xp - base) / (next - base) * 100)) : 100;
+
+  document.getElementById('level-badge').textContent = 'Уровень ' + lvlDisplay;
+  document.getElementById('char-class').textContent = '— ' + LEVELS[lvl].name;
+  document.getElementById('xp-fill').style.width = pct + '%';
+  document.getElementById('xp-text').textContent = state.xp + ' / ' + next + ' XP';
+  document.getElementById('streak-text').textContent = '🔥 Серия: ' + state.streak + ' дней';
+  document.getElementById('total-xp').textContent = state.xp;
+  document.getElementById('today-pos').textContent = '+' + state.todayPos;
+  document.getElementById('today-neg').textContent = '-' + state.todayNeg;
+
+  renderActions();
+  renderFeed();
+}
+
+function renderActions() {
+  const allGood = [...GOOD_ACTIONS, ...state.customActions.filter(a => a.pts > 0)];
+  const allBad  = [...BAD_ACTIONS,  ...state.customActions.filter(a => a.pts < 0)];
+
+  document.getElementById('good-actions').innerHTML = allGood.map(a =>
+    `<button class="action-btn good" onclick="doAction(${JSON.stringify(a.name)}, ${a.pts})">
+      <i class="ti ${a.icon} action-icon" aria-hidden="true"></i>
+      <div class="action-info">
+        <div class="action-name">${esc(a.name)}</div>
+        <div class="action-pts pos">+${a.pts} XP</div>
+      </div>
+    </button>`).join('');
+
+  document.getElementById('bad-actions').innerHTML = allBad.map(a =>
+    `<button class="action-btn bad" onclick="doAction(${JSON.stringify(a.name)}, ${a.pts})">
+      <i class="ti ${a.icon || 'ti-x'} action-icon" aria-hidden="true"></i>
+      <div class="action-info">
+        <div class="action-name">${esc(a.name)}</div>
+        <div class="action-pts neg">${a.pts} XP</div>
+      </div>
+    </button>`).join('');
+}
+
+function renderFeed() {
+  const items = [...state.feed].reverse().slice(0, 20);
+  if (!items.length) {
+    document.getElementById('feed').innerHTML = '<div class="empty-feed">Пока нет действий. Начни с чего-нибудь полезного! 👆</div>';
+    return;
+  }
+  document.getElementById('feed').innerHTML = items.map(item =>
+    `<div class="feed-item">
+      <span class="feed-time">${esc(item.time)}</span>
+      <i class="ti ti-${item.pts > 0 ? 'arrow-up' : 'arrow-down'} feed-icon" aria-hidden="true"></i>
+      <span class="feed-text">${esc(item.name)}</span>
+      <span class="feed-pts ${item.pts > 0 ? 'pos' : 'neg'}">${item.pts > 0 ? '+' : ''}${item.pts}</span>
+    </div>`).join('');
+}
+
+function esc(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function doAction(name, pts) {
+  const prevLvl = getLevel(state.xp);
+  const now = new Date();
+  const dateKey = now.toDateString();
+
+  if (state.lastDate !== dateKey) {
+    state.todayPos = 0;
+    state.todayNeg = 0;
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    if (state.lastDate === yesterday.toDateString()) state.streak++;
+    else if (state.lastDate) state.streak = 1;
+    else state.streak = 1;
+    state.lastDate = dateKey;
+  }
+
+  state.xp = Math.max(0, state.xp + pts);
+  if (pts > 0) state.todayPos += pts;
+  else state.todayNeg += Math.abs(pts);
+
+  state.feed.push({ name, pts, time: now.toTimeString().slice(0, 5) });
+  if (state.feed.length > 60) state.feed.shift();
+
+  saveState();
+
+  const newLvl = getLevel(state.xp);
+  if (newLvl > prevLvl) showLevelUp(newLvl);
+
+  showToast(name, pts);
+  render();
+}
+
+function showToast(name, pts) {
+  const t = document.getElementById('toast');
+  t.textContent = (pts > 0 ? '+' + pts : pts) + ' XP — ' + name;
+  t.className = 'toast show ' + (pts > 0 ? 'pos' : 'neg');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.className = 'toast', 2000);
+}
+
+function showLevelUp(lvl) {
+  document.getElementById('modal-emoji').textContent = LEVEL_EMOJIS[Math.min(lvl, LEVEL_EMOJIS.length - 1)];
+  document.getElementById('modal-title').textContent = '🎉 Уровень ' + (lvl + 1) + ' — ' + LEVELS[lvl].name + '!';
+  document.getElementById('modal-sub').textContent = 'Ты разблокировал новый ранг. Продолжай в том же духе!';
+  document.getElementById('level-modal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('level-modal').classList.remove('show');
+}
+
+function addCustom() {
+  const name = document.getElementById('custom-name').value.trim();
+  const pts = parseInt(document.getElementById('custom-pts').value);
+  if (!name) return;
+  state.customActions.push({ name, pts, icon: pts > 0 ? 'ti-plus' : 'ti-minus' });
+  saveState();
+  document.getElementById('custom-name').value = '';
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
